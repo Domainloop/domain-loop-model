@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Domain Loop">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="Integrated health and wellbeing app using the Domain Loop Model">
+    <title>Domain Loop - Integrated Health</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+            background: #f8f9fa;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .status-bar {
+            height: 44px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            color: white;
+            font-size: 12px;
+            padding-top: env(safe-area-inset-top);
+        }
+        
+        .time {
+            font-weight: 600;
+        }
+        
+        .battery {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        
+        .app-content {
+            min-height: calc(100vh - 44px - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+            overflow-y: auto;
+            background: #f8f9fa;
+            padding-bottom: 20px;
+        }
+        
+        .bottom-nav {
+            height: calc(80px + env(safe-area-inset-bottom));
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid #e5e7eb;
+            padding-bottom: env(safe-area-inset-bottom);
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 12px;
+            transition: all 0.2s;
+            flex: 1;
+            max-width: 100px;
+        }
+        
+        .nav-item:active {
+            background: #f3f4f6;
+            transform: scale(0.95);
+        }
+        
+        .nav-item.active {
+            color: #667eea;
+        }
+        
+        .nav-item.active .nav-icon {
+            color: #667eea;
+        }
+        
+        .nav-icon {
+            font-size: 24px;
+            color: #9ca3af;
+        }
+        
+        .nav-item.active .nav-icon {
+            color: #667eea;
+        }
+        
+        .nav-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: #6b7280;
+        }
+        
+        .nav-item.active .nav-label {
+            color: #667eea;
+        }
+        
+        /* Dashboard Styles */
+        .dashboard {
+            padding: 20px;
+        }
+        
+        .welcome {
+            margin-bottom: 24px;
+        }
+        
+        .welcome h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+        
+        .welcome p {
+            font-size: 14px;
+            color: #6b7280;
+        }
+        
+        .concordance-meter {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        
+        .meter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .meter-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        .meter-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: #fef3c7;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #92400e;
+        }
+        
+        .meter-status.good {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .meter-status.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .meter-status.alert {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .domains-visual {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 20px 0;
+            position: relative;
+            min-height: 100px;
+        }
+        
+        .domain-circle-small {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .domain-circle-small.intero {
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF8E8E 100%);
+        }
+        
+        .domain-circle-small.extero {
+            background: linear-gradient(135deg, #4ECDC4 0%, #6FE8DE 100%);
+        }
+        
+        .domain-circle-small.narr {
+            background: linear-gradient(135deg, #9B59B6 0%, #B98ACC 100%);
+        }
+        
+        .domain-circle-small .icon {
+            font-size: 28px;
+        }
+        
+        .domain-circle-small .score {
+            font-size: 11px;
+            color: white;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        
+        .loop-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 32px;
+            animation: rotate 3s linear infinite;
+        }
+        
+        @keyframes rotate {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 16px;
+        }
+        
+        .stat {
+            text-align: center;
+            padding: 12px 8px;
+            background: #f9fafb;
+            border-radius: 12px;
+        }
+        
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            font-size: 11px;
+            color: #6b7280;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        .card-action {
+            color: #667eea;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        
+        .alert-box {
+            background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+            border-left: 4px solid #f97316;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .alert-box.warning {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left-color: #f59e0b;
+        }
+        
+        .alert-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #92400e;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .alert-content {
+            font-size: 13px;
+            color: #78350f;
+            line-height: 1.5;
+        }
+        
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+        }
+        
+        /* Check-in Styles */
+        .check-in-container {
+            padding: 20px;
+        }
+        
+        .progress-bar {
+            height: 4px;
+            background: #e5e7eb;
+            border-radius: 2px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+        
+        .domain-section {
+            margin-bottom: 32px;
+        }
+        
+        .domain-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .domain-icon-large {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+        }
+        
+        .domain-icon-large.intero {
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF8E8E 100%);
+        }
+        
+        .domain-icon-large.extero {
+            background: linear-gradient(135deg, #4ECDC4 0%, #6FE8DE 100%);
+        }
+        
+        .domain-icon-large.narr {
+            background: linear-gradient(135deg, #9B59B6 0%, #B98ACC 100%);
+        }
+        
+        .domain-info h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 2px;
+        }
+        
+        .domain-info p {
+            font-size: 13px;
+            color: #6b7280;
+        }
+        
+        .question {
+            margin-bottom: 24px;
+        }
+        
+        .question-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 12px;
+            display: block;
+        }
+        
+        .slider-container {
+            padding: 0 4px;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #e5e7eb;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+        
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+        
+        .slider-label {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+        
+        .quick-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .option-chip {
+            padding: 8px 16px;
+            background: #f3f4f6;
+            border: 2px solid transparent;
+            border-radius: 20px;
+            font-size: 13px;
+            color: #374151;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .option-chip.selected {
+            background: #ede9fe;
+            border-color: #667eea;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .option-chip:active {
+            transform: scale(0.95);
+        }
+        
+        .textarea {
+            width: 100%;
+            min-height: 80px;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+        }
+        
+        .textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        /* Insights Styles */
+        .insights-container {
+            padding: 20px;
+        }
+        
+        .insight-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        
+        .insight-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .insight-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        
+        .insight-icon.pattern {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+        }
+        
+        .insight-icon.correlation {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+        
+        .insight-icon.recommendation {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .insight-content h4 {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 6px;
+        }
+        
+        .insight-content p {
+            font-size: 13px;
+            color: #6b7280;
+            line-height: 1.5;
+        }
+        
+        .correlation-chart {
+            margin-top: 12px;
+            padding: 16px;
+            background: #f9fafb;
+            border-radius: 12px;
+        }
+        
+        .chart-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .chart-row:last-child {
+            margin-bottom: 0;
+        }
+        
+        .chart-label {
+            font-size: 12px;
+            color: #6b7280;
+            width: 80px;
+            flex-shrink: 0;
+        }
+        
+        .chart-bar {
+            flex: 1;
+            height: 24px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .chart-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .timeline {
+            margin-top: 16px;
+        }
+        
+        .timeline-item {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .timeline-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .timeline-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            margin-top: 6px;
+            flex-shrink: 0;
+        }
+        
+        .timeline-content {
+            flex: 1;
+        }
+        
+        .timeline-time {
+            font-size: 11px;
+            color: #9ca3af;
+            margin-bottom: 4px;
+        }
+        
+        .timeline-text {
+            font-size: 13px;
+            color: #374151;
+        }
+        
+        /* Interventions Styles */
+        .interventions-container {
+            padding: 20px;
+        }
+        
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .filter-tabs::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .filter-tab {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #6b7280;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        
+        .filter-tab.active {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+        
+        .filter-tab:active {
+            transform: scale(0.95);
+        }
+        
+        .intervention-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .intervention-card:active {
+            transform: scale(0.98);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        
+        .intervention-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+        
+        .intervention-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        .intervention-domain {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .intervention-domain.intero {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .intervention-domain.extero {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .intervention-domain.narr {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+        
+        .intervention-description {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+        
+        .intervention-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+            color: #9ca3af;
+            flex-wrap: wrap;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        /* More Styles */
+        .more-container {
+            padding: 20px;
+        }
+        
+        .profile-section {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            text-align: center;
+        }
+        
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 36px;
+            margin: 0 auto 16px;
+        }
+        
+        .profile-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+        
+        .profile-subtitle {
+            font-size: 14px;
+            color: #6b7280;
+        }
+        
+        .menu-list {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f3f4f6;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+        
+        .menu-item:active {
+            background: #f9fafb;
+        }
+        
+        .menu-item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .menu-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+        }
+        
+        .menu-label {
+            font-size: 15px;
+            font-weight: 500;
+            color: #1f2937;
+        }
+        
+        .menu-arrow {
+            color: #d1d5db;
+            font-size: 18px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+        
+        /* Install prompt */
+        .install-prompt {
+            position: fixed;
+            bottom: calc(80px + env(safe-area-inset-bottom) + 20px);
+            left: 20px;
+            right: 20px;
+            background: white;
+            padding: 16px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            z-index: 1000;
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .install-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .install-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        .install-close {
+            font-size: 24px;
+            color: #9ca3af;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+        
+        .install-text {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+        
+        .install-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .install-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .install-btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .install-btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+        }
+    </style>
+</head>
+<body>
+    <div class="status-bar">
+        <div class="time" id="currentTime">9:41</div>
+        <div class="battery">
+            <span id="batteryLevel">100%</span>
+            <span>🔋</span>
+        </div>
+    </div>
+    
+    <div class="app-content" id="appContent">
+        <!-- Dashboard Screen -->
+        <div id="dashboardScreen" class="fade-in">
+            <div class="dashboard">
+                <div class="welcome">
+                    <h1 id="greetingText">Good Morning, Sarah</h1>
+                    <p id="currentDate">Friday, October 24</p>
+                </div>
+                
+                <div class="concordance-meter">
+                    <div class="meter-header">
+                        <div class="meter-title">Domain Status</div>
+                        <div class="meter-status warning">
+                            <span>⚠️</span>
+                            <span>Discord Detected</span>
+                        </div>
+                    </div>
+                    
+                    <div class="domains-visual">
+                        <div class="domain-circle-small intero">
+                            <div class="icon">🫀</div>
+                            <div class="score" id="interoScore">7/10</div>
+                        </div>
+                        
+                        <div class="loop-indicator">🔄</div>
+                        
+                        <div class="domain-circle-small extero">
+                            <div class="icon">🌍</div>
+                            <div class="score" id="exteroScore">3/10</div>
+                        </div>
+                        
+                        <div class="domain-circle-small narr">
+                            <div class="icon">🧠</div>
+                            <div class="score" id="narrScore">8/10</div>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-stats">
+                        <div class="stat">
+                            <div class="stat-value" id="streakValue">5</div>
+                            <div class="stat-label">Day Streak</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">85%</div>
+                            <div class="stat-label">Check-in Rate</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="loopsBroken">2</div>
+                            <div class="stat-label">Loops Broken</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="alert-box warning">
+                    <div class="alert-title">
+                        <span>🔍</span>
+                        <span>Pattern Detected</span>
+                    </div>
+                    <div class="alert-content">
+                        Your body signals are elevated (interoceptive: 7/10) but your environment is calm (exteroceptive: 3/10). This pattern often follows high UPF intake 24-48 hours prior.
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Today's Check-In</div>
+                        <div class="card-action">Complete →</div>
+                    </div>
+                    <button class="btn btn-primary" onclick="showScreen('checkinScreen')">
+                        Start Daily Check-In
+                    </button>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Recent Insights</div>
+                        <div class="card-action" onclick="showScreen('insightsScreen')">View All →</div>
+                    </div>
+                    <div style="font-size: 13px; color: #6b7280; line-height: 1.6;">
+                        <strong style="color: #1f2937;">Anxiety-UPF Correlation:</strong> 82% of your high anxiety days occur 24-48 hours after high UPF intake. Consider the gut healing protocol.
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Check-in Screen -->
+        <div id="checkinScreen" class="hidden">
+            <div class="check-in-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 33%"></div>
+                </div>
+                
+                <div id="checkinStep1">
+                    <div class="domain-section">
+                        <div class="domain-header">
+                            <div class="domain-icon-large intero">
+                                <span>🫀</span>
+                            </div>
+                            <div class="domain-info">
+                                <h3>Interoceptive</h3>
+                                <p>How does your body feel?</p>
+                            </div>
+                        </div>
+                        
+                        <div class="question">
+                            <label class="question-label">Physical wellbeing</label>
+                            <div class="slider-container">
+                                <input type="range" min="1" max="10" value="5" class="slider" id="physicalSlider">
+                                <div class="slider-labels">
+                                    <span class="slider-label">Unwell</span>
+                                    <span class="slider-label">Vibrant</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="question">
+                            <label class="question-label">Energy level</label>
+                            <div class="slider-container">
+                                <input type="range" min="1" max="10" value="6" class="slider" id="energySlider">
+                                <div class="slider-labels">
+                                    <span class="slider-label">Depleted</span>
+                                    <span class="slider-label">Energized</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="question">
+                            <label class="question-label">Any digestive issues?</label>
+                            <div class="quick-options" id="digestiveOptions">
+                                <div class="option-chip" onclick="toggleChip(this, 'digestiveOptions')">None</div>
+                                <div class="option-chip" onclick="toggleChip(this, 'digestiveOptions')">Mild</div>
+                                <div class="option-chip selected" onclick="toggleChip(this, 'digestiveOptions')">Moderate</div>
+                                <div class="option-chip" onclick="toggleChip(this, 'digestiveOptions')">Severe</div>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-primary" onclick="nextStep(2)">
+                            Continue
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="checkinStep2" class="hidden">
+                    <div class="domain-section">
+                        <div class="domain-header">
+                            <div class="domain-icon-large extero">
+                                <span>🌍</span>
+                            </div>
+                            <div class="domain-info">
+                                <h3>Exteroceptive</h3>
+                                <p>How's your environment?</p>
+                            </div>
+                        </div>
+                        
+                        <div class="question">
+                            <label class="question-label">Environmental stress</label>
+                            <div class="slider-container">
+                                <input type="range" min="1" max="10" value="3" class="slider" id="envStressSlider">
+                                <div class="slider-labels">
+                                    <span class="slider-label">Calm</span>
+                                    <span class="slider-label">Chaotic</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="question">
+                            <label class="question-label">Work/Life demands</label>
+                            <div class="quick-options" id="demandsOptions">
+                                <div class="option-chip selected" onclick="toggleChip(this, 'demandsOptions')">Light</div>
+                                <div class="option-chip" onclick="toggleChip(this, 'demandsOptions')">Moderate</div>
+                                <div class="option-chip" onclick="toggleChip(this, 'demandsOptions')">Heavy</div>
+                                <div class="option-chip" onclick="toggleChip(this, 'demandsOptions')">Overwhelming</div>
+                            </div>
+                        </div>
+                        
+                        <div class="question">
+                            <label class="question-label">Social interactions</label>
+                            <div class="quick-options" id="socialOptions">
+                                <div class="option-chip selected" onclick="toggleChip(this, 'socialOptions')">Supportive</div>
+                                <div class="option-chip" onclick="toggleChip(this, 'socialOptions')">Neutral</div>
+                                <div class="option-chip" onclick="toggleChip(this, 'socialOptions')">Draining</div>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-primary" onclick="nextStep(3)" style="margin-bottom: 12px;">
+                            Continue
+                        </button>
+                        <button class="btn btn-secondary" onclick="nextStep(1)">
+                            Back
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="checkinStep3" class="hidden">
+                    <div class="domain-section">
+                        <div class="domain-header">
+                            <div class="domain-icon-large narr">
+                                <span>🧠</span>
+                            </div>
+                            <div class="domain-info">
+                                <h3>Narrator</h3>
+                                <p>How's your mental health?</p>
+                            </div>
+                        </div>
+                        
+                        <div class="question">
+                            <label class="question-label">Mental wellbeing</label>
+                            <div class="slider-container">
+                                <input type="range" min="1" max="10" value="4" class="slider" id="mentalSlider">
+                                <div class="slider-labels">
+                                    <span class="slider-label">Struggling</span>
+                                    <span class="slider-label">Thriving</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="question">
+                            <label class="question-label">Anxiety level</label>
+                            <div class="slider-container">
+                                <input type="range" min="1" max="10" value="7" class="slider" id="anxietySlider">
+                                <div class="slider-labels">
+                                    <span class="slider-label">None</span>
+                                    <span class="slider-label">Severe</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="question">
+                            <label class="question-label">Current mood</label>
+                            <div class="quick-options" id="moodOptions">
+                                <div class="option-chip" onclick="toggleChip(this, 'moodOptions')">😊 Content</div>
+                                <div class="option-chip" onclick="toggleChip(this, 'moodOptions')">😐 Neutral</div>
+                                <div class="option-chip selected" onclick="toggleChip(this, 'moodOptions')">😰 Anxious</div>
+                                <div class="option-chip" onclick="toggleChip(this, 'moodOptions')">😔 Down</div>
+                                <div class="option-chip" onclick="toggleChip(this, 'moodOptions')">😡 Irritable</div>
+                            </div>
+                        </div>
+                        
+                        <div class="question">
+                            <label class="question-label">What's on your mind? (Optional)</label>
+                            <textarea class="textarea" id="thoughtsInput" placeholder="Share your thoughts..."></textarea>
+                        </div>
+                        
+                        <button class="btn btn-primary" onclick="completeCheckin()" style="margin-bottom: 12px;">
+                            Complete Check-In
+                        </button>
+                        <button class="btn btn-secondary" onclick="nextStep(2)">
+                            Back
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Insights Screen -->
+        <div id="insightsScreen" class="hidden">
+            <div class="insights-container">
+                <div class="welcome">
+                    <h1>Your Insights</h1>
+                    <p>Personal patterns and correlations</p>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-icon pattern">
+                            <span>📊</span>
+                        </div>
+                        <div class="insight-content">
+                            <h4>Anxiety-UPF Pattern</h4>
+                            <p>Your anxiety levels consistently spike 24-48 hours after consuming high amounts of ultra-processed foods.</p>
+                        </div>
+                    </div>
+                    <div class="correlation-chart">
+                        <div class="chart-row">
+                            <div class="chart-label">Correlation</div>
+                            <div class="chart-bar">
+                                <div class="chart-fill" style="width: 82%">82%</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-time">Day 0</div>
+                                <div class="timeline-text">High UPF intake (75%)</div>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-time">Day 1-2</div>
+                                <div class="timeline-text">Gut symptoms begin</div>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-time">Day 2-3</div>
+                                <div class="timeline-text">Anxiety peak (avg 8/10)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-icon correlation">
+                            <span>🔗</span>
+                        </div>
+                        <div class="insight-content">
+                            <h4>Sleep-Mood Connection</h4>
+                            <p>When you get less than 7 hours of sleep, your next-day anxiety increases by an average of 35%.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-icon recommendation">
+                            <span>💡</span>
+                        </div>
+                        <div class="insight-content">
+                            <h4>Intervention Success</h4>
+                            <p>Your gut healing protocol has reduced digestive symptoms by 40% and anxiety episodes by 25% over the past 3 weeks.</p>
+                        </div>
+                    </div>
+                    <div class="correlation-chart">
+                        <div class="chart-row">
+                            <div class="chart-label">Week 1</div>
+                            <div class="chart-bar">
+                                <div class="chart-fill" style="width: 90%">9/10</div>
+                            </div>
+                        </div>
+                        <div class="chart-row">
+                            <div class="chart-label">Week 2</div>
+                            <div class="chart-bar">
+                                <div class="chart-fill" style="width: 70%">7/10</div>
+                            </div>
+                        </div>
+                        <div class="chart-row">
+                            <div class="chart-label">Week 3</div>
+                            <div class="chart-bar">
+                                <div class="chart-fill" style="width: 54%">5.4/10</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-icon pattern">
+                            <span>⚠️</span>
+                        </div>
+                        <div class="insight-content">
+                            <h4>Loop Risk Alert</h4>
+                            <p>High inflammation proxy (6.8/10) detected. This often precedes anxiety increases. Consider preventive interventions now.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Interventions Screen -->
+        <div id="interventionsScreen" class="hidden">
+            <div class="interventions-container">
+                <div class="welcome">
+                    <h1>Interventions</h1>
+                    <p>Break loops and build health</p>
+                </div>
+                
+                <div class="filter-tabs">
+                    <div class="filter-tab active" onclick="filterInterventions('all', this)">All</div>
+                    <div class="filter-tab" onclick="filterInterventions('intero', this)">🫀 Interoceptive</div>
+                    <div class="filter-tab" onclick="filterInterventions('extero', this)">🌍 Exteroceptive</div>
+                    <div class="filter-tab" onclick="filterInterventions('narr', this)">🧠 Narrator</div>
+                </div>
+                
+                <div id="interventionsList">
+                    <!-- Interoceptive Interventions -->
+                    <div class="intervention-card" data-domain="intero">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Gut Healing Protocol</div>
+                            <div class="intervention-domain intero">Interoceptive</div>
+                        </div>
+                        <div class="intervention-description">
+                            4-week program focusing on reducing inflammation, healing gut lining, and supporting microbiome diversity.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>4 weeks</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>✅</span>
+                                <span>78% adherence</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>📈</span>
+                                <span>40% improvement</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="intero">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Anti-Inflammatory Diet</div>
+                            <div class="intervention-domain intero">Interoceptive</div>
+                        </div>
+                        <div class="intervention-description">
+                            Focus on whole foods, omega-3s, and colorful vegetables while reducing UPF to less than 20%.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>Ongoing</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>✨</span>
+                                <span>Recommended</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="intero">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Morning Walk Routine</div>
+                            <div class="intervention-domain intero">Interoceptive</div>
+                        </div>
+                        <div class="intervention-description">
+                            20-30 minute morning walk in natural light. Reduces inflammation, regulates circadian rhythm, and improves mood.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>20-30 min daily</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>🎯</span>
+                                <span>High impact</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="intero">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Strength Training Program</div>
+                            <div class="intervention-domain intero">Interoceptive</div>
+                        </div>
+                        <div class="intervention-description">
+                            3x weekly resistance training. Builds muscle, reduces inflammation, improves insulin sensitivity and mental health.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>45 min, 3x/week</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>💪</span>
+                                <span>Physical + Mental</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="intero">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Cold Water Immersion</div>
+                            <div class="intervention-domain intero">Interoceptive</div>
+                        </div>
+                        <div class="intervention-description">
+                            2-3 minutes in cold water (50-59°F). Reduces inflammation, improves HRV, boosts mood via dopamine release.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>2-5 min, 3-5x/week</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>🧊</span>
+                                <span>Advanced</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>📈</span>
+                                <span>High benefit</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="intero">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Yoga Practice</div>
+                            <div class="intervention-domain intero">Interoceptive</div>
+                        </div>
+                        <div class="intervention-description">
+                            Gentle to moderate yoga combining movement, breath work, and body awareness. Reduces cortisol and improves interoception.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>30-60 min, 2-3x/week</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>🧘</span>
+                                <span>Mind-Body</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="intero">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Sleep Optimization Protocol</div>
+                            <div class="intervention-domain intero">Interoceptive</div>
+                        </div>
+                        <div class="intervention-description">
+                            7-9 hours consistent sleep schedule, dark room, cool temperature, no screens 1hr before bed. Critical for recovery and mental health.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>Nightly</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>⭐</span>
+                                <span>Foundation</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Exteroceptive Interventions -->
+                    <div class="intervention-card" data-domain="extero">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Media Boundary Setting</div>
+                            <div class="intervention-domain extero">Exteroceptive</div>
+                        </div>
+                        <div class="intervention-description">
+                            Reduce social media and news consumption, especially in evenings. Set app limits and notification boundaries.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>Daily practice</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>🎯</span>
+                                <span>Quick win</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="extero">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Nature Immersion</div>
+                            <div class="intervention-domain extero">Exteroceptive</div>
+                        </div>
+                        <div class="intervention-description">
+                            Spend 20+ minutes in natural settings. Reduces cortisol, lowers blood pressure, improves mood and cognitive function.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>20+ min daily</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>🌲</span>
+                                <span>Evidence-based</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="extero">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Social Connection Time</div>
+                            <div class="intervention-domain extero">Exteroceptive</div>
+                        </div>
+                        <div class="intervention-description">
+                            Regular meaningful interactions with supportive people. Essential for mental health, reduces inflammation, improves longevity.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>2-3x weekly</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>💝</span>
+                                <span>High priority</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Narrator Interventions -->
+                    <div class="intervention-card" data-domain="narr">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Mindfulness Meditation</div>
+                            <div class="intervention-domain narr">Narrator</div>
+                        </div>
+                        <div class="intervention-description">
+                            10-20 minutes daily sitting meditation. Reduces anxiety, improves emotional regulation, increases interoceptive awareness.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>10-20 min daily</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>🧘</span>
+                                <span>Gold standard</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>✅</span>
+                                <span>65% adherence</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="narr">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Body Scan Practice</div>
+                            <div class="intervention-domain narr">Narrator</div>
+                        </div>
+                        <div class="intervention-description">
+                            Systematic attention to body sensations. Improves interoceptive awareness, helps distinguish physical vs. emotional signals.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>10-15 min</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>🎯</span>
+                                <span>Mind-Body link</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="narr">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Reality Testing Practice</div>
+                            <div class="intervention-domain narr">Narrator</div>
+                        </div>
+                        <div class="intervention-description">
+                            When anxious, pause and ask: "Is there an actual threat, or is my body creating this feeling?"
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>2-5 minutes</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>✅</span>
+                                <span>85% success rate</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="narr">
+                        <div class="intervention-header">
+                            <div class="intervention-title">4-7-8 Breathing</div>
+                            <div class="intervention-domain narr">Narrator</div>
+                        </div>
+                        <div class="intervention-description">
+                            Breathe in for 4, hold for 7, exhale for 8. Calms the nervous system and reduces cortisol.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>3-5 minutes</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>🎯</span>
+                                <span>Quick relief</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="narr">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Gratitude Journaling</div>
+                            <div class="intervention-domain narr">Narrator</div>
+                        </div>
+                        <div class="intervention-description">
+                            Write 3 things you're grateful for each evening. Shifts focus from threats to positives, improves mood and sleep.
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>5 min daily</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>🌟</span>
+                                <span>Simple & effective</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="intervention-card" data-domain="narr">
+                        <div class="intervention-header">
+                            <div class="intervention-title">Cognitive Reframing</div>
+                            <div class="intervention-domain narr">Narrator</div>
+                        </div>
+                        <div class="intervention-description">
+                            Identify negative thought patterns and consciously reframe them. "What evidence supports/contradicts this thought?"
+                        </div>
+                        <div class="intervention-meta">
+                            <div class="meta-item">
+                                <span>⏱️</span>
+                                <span>As needed</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>🧠</span>
+                                <span>CBT technique</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- More Screen -->
+        <div id="moreScreen" class="hidden">
+            <div class="more-container">
+                <div class="profile-section">
+                    <div class="profile-avatar">👤</div>
+                    <div class="profile-name">Sarah Thompson</div>
+                    <div class="profile-subtitle">Member since September 2024</div>
+                </div>
+                
+                <div class="menu-list">
+                    <div class="menu-item">
+                        <div class="menu-item-left">
+                            <div class="menu-icon">⚙️</div>
+                            <div class="menu-label">Settings</div>
+                        </div>
+                        <div class="menu-arrow">›</div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-item-left">
+                            <div class="menu-icon">👥</div>
+                            <div class="menu-label">Care Team</div>
+                        </div>
+                        <div class="menu-arrow">›</div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-item-left">
+                            <div class="menu-icon">📚</div>
+                            <div class="menu-label">Education Center</div>
+                        </div>
+                        <div class="menu-arrow">›</div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-item-left">
+                            <div class="menu-icon">🔗</div>
+                            <div class="menu-label">Connected Devices</div>
+                        </div>
+                        <div class="menu-arrow">›</div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-item-left">
+                            <div class="menu-icon">📊</div>
+                            <div class="menu-label">Export Data</div>
+                        </div>
+                        <div class="menu-arrow">›</div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-item-left">
+                            <div class="menu-icon">❓</div>
+                            <div class="menu-label">Help & Support</div>
+                        </div>
+                        <div class="menu-arrow">›</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="showScreen('dashboardScreen'); setActiveNav(this)">
+            <div class="nav-icon">🏠</div>
+            <div class="nav-label">Home</div>
+        </div>
+        <div class="nav-item" onclick="showScreen('checkinScreen'); setActiveNav(this)">
+            <div class="nav-icon">✅</div>
+            <div class="nav-label">Check-In</div>
+        </div>
+        <div class="nav-item" onclick="showScreen('insightsScreen'); setActiveNav(this)">
+            <div class="nav-icon">📊</div>
+            <div class="nav-label">Insights</div>
+        </div>
+        <div class="nav-item" onclick="showScreen('interventionsScreen'); setActiveNav(this)">
+            <div class="nav-icon">💡</div>
+            <div class="nav-label">Actions</div>
+        </div>
+        <div class="nav-item" onclick="showScreen('moreScreen'); setActiveNav(this)">
+            <div class="nav-icon">⋯</div>
+            <div class="nav-label">More</div>
+        </div>
+    </div>
+    
+    <!-- Install Prompt (iOS) -->
+    <div id="installPrompt" class="install-prompt hidden">
+        <div class="install-header">
+            <div class="install-title">Install Domain Loop</div>
+            <div class="install-close" onclick="closeInstallPrompt()">×</div>
+        </div>
+        <div class="install-text">
+            Add this app to your home screen for the best experience. Tap the share button and select "Add to Home Screen".
+        </div>
+        <div class="install-buttons">
+            <button class="install-btn install-btn-secondary" onclick="closeInstallPrompt()">Not Now</button>
+            <button class="install-btn install-btn-primary" onclick="showInstallInstructions()">Show Me How</button>
+        </div>
+    </div>
+    
+    <script>
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js')
+                .then(registration => console.log('Service Worker registered'))
+                .catch(err => console.log('Service Worker registration failed:', err));
+        }
+        
+        // Local Storage for data persistence
+        const AppData = {
+            checkins: JSON.parse(localStorage.getItem('checkins') || '[]'),
+            streak: parseInt(localStorage.getItem('streak') || '5'),
+            loopsBroken: parseInt(localStorage.getItem('loopsBroken') || '2'),
+            
+            saveCheckin: function(data) {
+                this.checkins.push({
+                    ...data,
+                    timestamp: new Date().toISOString()
+                });
+                localStorage.setItem('checkins', JSON.stringify(this.checkins));
+                this.updateStreak();
+            },
+            
+            updateStreak: function() {
+                this.streak++;
+                localStorage.setItem('streak', this.streak.toString());
+                document.getElementById('streakValue').textContent = this.streak;
+            },
+            
+            breakLoop: function() {
+                this.loopsBroken++;
+                localStorage.setItem('loopsBroken', this.loopsBroken.toString());
+                document.getElementById('loopsBroken').textContent = this.loopsBroken;
+            }
+        };
+        
+        // Update time and date
+        function updateDateTime() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            document.getElementById('currentTime').textContent = `${hours}:${minutes}`;
+            
+            const options = { weekday: 'long', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('en-US', options);
+            
+            // Update greeting
+            let greeting = 'Good Morning';
+            if (hours >= 12 && hours < 17) greeting = 'Good Afternoon';
+            if (hours >= 17) greeting = 'Good Evening';
+            document.getElementById('greetingText').textContent = `${greeting}, Sarah`;
+        }
+        
+        updateDateTime();
+        setInterval(updateDateTime, 60000);
+        
+        // Battery status (if available)
+        if ('getBattery' in navigator) {
+            navigator.getBattery().then(battery => {
+                const level = Math.round(battery.level * 100);
+                document.getElementById('batteryLevel').textContent = `${level}%`;
+            });
+        }
+        
+        // Screen navigation
+        function showScreen(screenId) {
+            const screens = ['dashboardScreen', 'checkinScreen', 'insightsScreen', 'interventionsScreen', 'moreScreen'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            
+            document.getElementById(screenId).classList.remove('hidden');
+            document.getElementById(screenId).classList.add('fade-in');
+            
+            document.getElementById('appContent').scrollTop = 0;
+            
+            if (screenId === 'checkinScreen') {
+                resetCheckin();
+            }
+        }
+        
+        function setActiveNav(element) {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            element.classList.add('active');
+        }
+        
+        // Check-in functionality
+        let currentStep = 1;
+        let checkinData = {};
+        
+        function nextStep(step) {
+            document.getElementById('checkinStep1').classList.add('hidden');
+            document.getElementById('checkinStep2').classList.add('hidden');
+            document.getElementById('checkinStep3').classList.add('hidden');
+            
+            document.getElementById('checkinStep' + step).classList.remove('hidden');
+            currentStep = step;
+            
+            const progress = (step / 3) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            
+            document.getElementById('appContent').scrollTop = 0;
+        }
+        
+        function resetCheckin() {
+            nextStep(1);
+            checkinData = {};
+        }
+        
+        function toggleChip(element, groupId) {
+            const group = document.getElementById(groupId);
+            group.querySelectorAll('.option-chip').forEach(chip => {
+                chip.classList.remove('selected');
+            });
+            element.classList.add('selected');
+        }
+        
+        function completeCheckin() {
+            // Collect check-in data
+            checkinData = {
+                physical: document.getElementById('physicalSlider').value,
+                energy: document.getElementById('energySlider').value,
+                digestive: document.querySelector('#digestiveOptions .selected').textContent,
+                envStress: document.getElementById('envStressSlider').value,
+                demands: document.querySelector('#demandsOptions .selected').textContent,
+                social: document.querySelector('#socialOptions .selected').textContent,
+                mental: document.getElementById('mentalSlider').value,
+                anxiety: document.getElementById('anxietySlider').value,
+                mood: document.querySelector('#moodOptions .selected').textContent,
+                thoughts: document.getElementById('thoughtsInput').value
+            };
+            
+            // Save to local storage
+            AppData.saveCheckin(checkinData);
+            
+            // Show completion message
+            const appContent = document.getElementById('appContent');
+            const checkinScreen = document.getElementById('checkinScreen');
+            checkinScreen.innerHTML = `
+                <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; padding: 40px;">
+                    <div style="font-size: 64px; margin-bottom: 20px;">✅</div>
+                    <h2 style="font-size: 24px; font-weight: 700; color: #1f2937; margin-bottom: 12px;">Check-In Complete!</h2>
+                    <p style="font-size: 16px; color: #6b7280; margin-bottom: 32px; line-height: 1.6;">
+                        Your data has been recorded. Discord detected between your body and environment—tap to see recommendations.
+                    </p>
+                    <button class="btn btn-primary" onclick="showScreen('dashboardScreen'); setActiveNav(document.querySelector('.nav-item'))" style="max-width: 200px;">
+                        View Dashboard
+                    </button>
+                </div>
+            `;
+        }
+        
+        // Filter interventions
+        function filterInterventions(domain, element) {
+            // Update active tab
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            element.classList.add('active');
+            
+            // Filter cards
+            const cards = document.querySelectorAll('.intervention-card');
+            cards.forEach(card => {
+                if (domain === 'all') {
+                    card.style.display = 'block';
+                } else {
+                    if (card.dataset.domain === domain) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                }
+            });
+        }
+        
+        // iOS Install Prompt
+        let deferredPrompt;
+        const installPrompt = document.getElementById('installPrompt');
+        
+        // Check if running in standalone mode
+        const isStandalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+        
+        // Show install prompt for iOS Safari users not in standalone mode
+        if (!isStandalone && /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream) {
+            setTimeout(() => {
+                const hasSeenPrompt = localStorage.getItem('hasSeenInstallPrompt');
+                if (!hasSeenPrompt) {
+                    installPrompt.classList.remove('hidden');
+                }
+            }, 3000);
+        }
+        
+        function closeInstallPrompt() {
+            installPrompt.classList.add('hidden');
+            localStorage.setItem('hasSeenInstallPrompt', 'true');
+        }
+        
+        function showInstallInstructions() {
+            alert('To install Domain Loop:\n\n1. Tap the Share button (square with arrow) at the bottom of Safari\n2. Scroll down and tap "Add to Home Screen"\n3. Tap "Add" in the top right\n\nThe app will appear on your home screen!');
+            closeInstallPrompt();
+        }
+        
+        // Handle app install prompt (for Android/Chrome)
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installPrompt.classList.remove('hidden');
+        });
+        
+        // Prevent pull-to-refresh on iOS
+        let touchStartY = 0;
+        document.addEventListener('touchstart', (e) => {
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+        
+        document.addEventListener('touchmove', (e) => {
+            const touchY = e.touches[0].clientY;
+            const touchDiff = touchY - touchStartY;
+            
+            if (touchDiff > 0 && window.scrollY === 0) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>
